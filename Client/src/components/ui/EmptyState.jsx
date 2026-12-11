@@ -9,6 +9,5 @@ export default function EmptyState({ title, description, action = null }) {
       )}
       {action && <div className="pt-2 flex justify-center">{action}</div>}
     </div>
-  )
+  );
 }
-

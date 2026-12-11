@@ -1,35 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
-import Badge from './ui/Badge.jsx'
-import Card from './ui/Card.jsx'
-import EmptyState from './ui/EmptyState.jsx'
-import StatusPill from './ui/StatusPill.jsx'
-import FilterBar from './FilterBar.jsx'
-import Select from './Select.jsx'
-import { PanelSkeleton } from './ui/Skeleton.jsx'
-import { directionMeta, downloadCSV, fmtR, fmtTimeUTC, money } from '../utils/formatters.js'
-
-const ROW_HEIGHT = 48
-const VIEWPORT_H = 440
+import { useEffect, useState } from "react";
+import Badge from "./ui/Badge.jsx";
+import Card from "./ui/Card.jsx";
+import EmptyState from "./ui/EmptyState.jsx";
+import StatusPill from "./ui/StatusPill.jsx";
+import { directionMeta, downloadCSV, fmtINR, fmtPoints, fmtR, fmtTimeIST } from "../utils/formatters.js";
 
 function SignalDetailDrawer({ signal, onClose }) {
   useEffect(() => {
-    if (!signal) return undefined
+    if (!signal) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [signal, onClose])
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [signal, onClose]);
 
-  if (!signal) return null
-  const dir = directionMeta(signal.direction)
+  if (!signal) return null;
+  const dir = directionMeta(signal.direction);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40"
-      onClick={onClose}
-      role="presentation"
-    >
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose} role="presentation">
       <aside
         role="dialog"
         aria-modal="true"
@@ -39,16 +29,13 @@ function SignalDetailDrawer({ signal, onClose }) {
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
           <div>
-            <div className="text-[0.75rem] text-[var(--text-muted)] font-mono">{signal.id}</div>
-            <h3 className="text-[1.25rem] font-semibold text-[var(--text)] mt-0.5">
-              {signal.setup_type || 'SMC Signal'}
-            </h3>
+            <div className="text-[0.75rem] text-[var(--text-muted)] font-mono">{signal.signal_id}</div>
+            <h3 className="text-[1.25rem] font-semibold text-[var(--text)] mt-0.5">{signal.strategy}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close detail drawer"
-            className="min-w-[44px] min-h-[44px] rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] text-xs font-medium cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] text-[0.75rem] font-medium cursor-pointer px-3"
           >
             Close
           </button>
@@ -57,281 +44,273 @@ function SignalDetailDrawer({ signal, onClose }) {
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={dir.tone}>{dir.label}</Badge>
           <StatusPill status={signal.status} />
-          <Badge tone="neutral">{signal.session || 'UTC'}</Badge>
-          {signal.regime && <Badge tone="neutral">{signal.regime}</Badge>}
+          <Badge tone="neutral">{signal.timeframe}</Badge>
+          <Badge tone="primary">Score {signal.score}</Badge>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 font-mono text-[0.875rem] tabular-nums">
           <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-3">
             <div className="text-[0.75rem] text-[var(--text-muted)]">Entry</div>
-            <div className="font-semibold mt-0.5">{money(signal.entry_price)}</div>
+            <div className="font-semibold mt-0.5">{fmtPoints(signal.entry)}</div>
           </div>
           <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-3">
             <div className="text-[0.75rem] text-[var(--text-muted)]">Stop Loss</div>
-            <div className="font-semibold text-[var(--short-text)] mt-0.5">{money(signal.stop_loss)}</div>
+            <div className="font-semibold text-[var(--short-text)] mt-0.5">
+              {fmtPoints(signal.effective_sl ?? signal.sl)}
+            </div>
           </div>
           <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-3">
-            <div className="text-[0.75rem] text-[var(--text-muted)]">TP1 (1:{signal.rr_ratio})</div>
-            <div className="font-semibold text-[var(--long-text)] mt-0.5">{money(signal.tp1)}</div>
+            <div className="text-[0.75rem] text-[var(--text-muted)]">TP1</div>
+            <div className="font-semibold text-[var(--long-text)] mt-0.5">{fmtPoints(signal.tp1)}</div>
           </div>
           <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-3">
-            <div className="text-[0.75rem] text-[var(--text-muted)]">TP2 (1:{signal.rr_tp2 ?? signal.rr_ratio})</div>
-            <div className="font-semibold text-[var(--long-text)] mt-0.5">{money(signal.tp2)}</div>
+            <div className="text-[0.75rem] text-[var(--text-muted)]">TP2 (1:{Number(signal.rr_tp2).toFixed(2)})</div>
+            <div className="font-semibold text-[var(--long-text)] mt-0.5">{fmtPoints(signal.tp2)}</div>
           </div>
         </div>
 
         <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-3 space-y-2 text-[0.875rem]">
           <div className="flex justify-between">
+            <span className="text-[var(--text-muted)]">Position Size</span>
+            <span className="font-mono font-medium">
+              {signal.lots} lot(s) ({signal.lots * (signal.lot_size || 65)} qty)
+            </span>
+          </div>
+          <div className="flex justify-between">
             <span className="text-[var(--text-muted)]">Realized Outcome</span>
-            <span className={`font-mono font-semibold tabular-nums ${
-              Number(signal.realized_r ?? 0) > 0 ? 'text-[var(--long-text)]' : Number(signal.realized_r ?? 0) < 0 ? 'text-[var(--short-text)]' : 'text-[var(--text-muted)]'
-            }`}>
-              {signal.realized_r !== null && signal.realized_r !== undefined
-                ? `${Number(signal.realized_r) >= 0 ? '✓ ' : '✕ '}${fmtR(signal.realized_r)}`
-                : 'Open / No fill'}
+            <span className="font-mono font-semibold">
+              {signal.realized_r != null
+                ? `${fmtR(signal.realized_r)} (${fmtINR(signal.pnl_inr || 0)})`
+                : "Open / Pending"}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Entry Zone</span>
-            <span className="font-mono text-xs tabular-nums">
-              {Array.isArray(signal.entry_zone)
-                ? `${money(signal.entry_zone[0])} – ${money(signal.entry_zone[1])}`
-                : '—'}
-            </span>
+            <span className="text-[var(--text-muted)]">Created (IST)</span>
+            <span className="font-mono">{fmtTimeIST(signal.created_at)}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Created (UTC)</span>
-            <span className="font-mono text-xs tabular-nums">{fmtTimeUTC(signal.created_iso || signal.created_ts)}</span>
-          </div>
-          {signal.closed_ts && (
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Closed (UTC)</span>
-              <span className="font-mono text-xs tabular-nums">{fmtTimeUTC(signal.closed_ts)}</span>
-            </div>
-          )}
         </div>
 
-        <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-3 space-y-1">
-          <div className="text-[0.75rem] font-medium text-[var(--text-muted)]">Rule Trigger Reason</div>
-          <div className="text-[0.875rem] text-[var(--text)] leading-relaxed">{signal.reason || '—'}</div>
-        </div>
+        {signal.reason && (
+          <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)]/60 p-3 text-[0.8125rem] text-[var(--text-muted)]">
+            <div className="text-[0.75rem] font-semibold text-[var(--text)] mb-1">Setup Notes</div>
+            {signal.reason}
+          </div>
+        )}
       </aside>
     </div>
-  )
+  );
 }
 
-export default function SignalLedger({ signals = [], loading = false, onLoadMore, hasMore = false }) {
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [setupFilter, setSetupFilter] = useState('all')
-  const [sessionFilter, setSessionFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('latest')
-  const [selectedSignal, setSelectedSignal] = useState(null)
-  const [scrollTop, setScrollTop] = useState(0)
+export default function SignalLedger({
+  signals = [],
+  strategyFilter,
+  statusFilter,
+  onStrategyChange,
+  onStatusChange,
+  onClear,
+}) {
+  const [selected, setSelected] = useState(null);
 
-  const statuses = useMemo(() => [...new Set(signals.map((s) => s.status).filter(Boolean))], [signals])
-  const setups = useMemo(() => [...new Set(signals.map((s) => s.setup_type).filter(Boolean))], [signals])
-  const sessions = useMemo(() => [...new Set(signals.map((s) => s.session).filter(Boolean))], [signals])
-
-  const rows = useMemo(() => {
-    let list = signals.map((s, i) => ({ ...s, _i: i }))
-    if (statusFilter !== 'all') list = list.filter((s) => s.status === statusFilter)
-    if (setupFilter !== 'all') list = list.filter((s) => s.setup_type === setupFilter)
-    if (sessionFilter !== 'all') list = list.filter((s) => s.session === sessionFilter)
-
-    if (sortBy === 'oldest') list.sort((a, b) => (a.created_ts || 0) - (b.created_ts || 0))
-    else if (sortBy === 'best_r') list.sort((a, b) => (b.realized_r ?? -999) - (a.realized_r ?? -999))
-    else if (sortBy === 'worst_r') list.sort((a, b) => (a.realized_r ?? 999) - (b.realized_r ?? 999))
-    else list.sort((a, b) => (b.created_ts || 0) - (a.created_ts || 0))
-    return list
-  }, [signals, statusFilter, setupFilter, sessionFilter, sortBy])
-
-  // Virtualize desktop table body when rows exceed 100
-  const useVirtual = rows.length > 100
-  const visibleCount = Math.ceil(VIEWPORT_H / ROW_HEIGHT) + 6
-  const startIdx = useVirtual ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 3) : 0
-  const endIdx = useVirtual ? Math.min(rows.length, startIdx + visibleCount) : rows.length
-  const visibleRows = useVirtual ? rows.slice(startIdx, endIdx) : rows
-  const padTop = useVirtual ? startIdx * ROW_HEIGHT : 0
-  const padBottom = useVirtual ? Math.max(0, (rows.length - endIdx) * ROW_HEIGHT) : 0
-
-  if (loading) return <PanelSkeleton />
-
-  const clearFilters = () => {
-    setStatusFilter('all')
-    setSetupFilter('all')
-    setSessionFilter('all')
-    setSortBy('latest')
-  }
+  const exportRows = () => {
+    downloadCSV(
+      "nifty50_signals.csv",
+      signals.map((s) => ({
+        signal_id: s.signal_id,
+        created_at: s.created_at,
+        strategy: s.strategy,
+        direction: s.direction,
+        timeframe: s.timeframe,
+        entry: s.entry,
+        sl: s.sl,
+        tp1: s.tp1,
+        tp2: s.tp2,
+        rr_tp2: s.rr_tp2,
+        score: s.score,
+        lots: s.lots,
+        status: s.status,
+        realized_r: s.realized_r ?? "",
+        pnl_inr: s.pnl_inr ?? "",
+      }))
+    );
+  };
 
   return (
     <Card className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-[1.25rem] font-semibold text-[var(--text)]">Signal Ledger</h2>
+          <h2 className="text-[1rem] font-semibold text-[var(--text)]">Signal Ledger</h2>
           <p className="text-[0.75rem] text-[var(--text-muted)]">
-            Persisted history · Click any signal for full price levels &amp; metadata
+            Phase 1 SQLite signal log · tap any signal to inspect levels &amp; notes
           </p>
         </div>
-        {hasMore && (
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter by strategy"
+            value={strategyFilter}
+            onChange={(e) => onStrategyChange(e.target.value)}
+            className="min-h-[44px] rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 text-[0.8125rem] text-[var(--text)]"
+          >
+            <option value="">All Strategies</option>
+            <option value="harmonic_smc">Harmonic + SMC</option>
+            <option value="orb">ORB</option>
+            <option value="vwap_ema">VWAP + EMA</option>
+            <option value="supertrend_rsi">Supertrend + RSI</option>
+            <option value="pdh_pdl">PDH / PDL</option>
+            <option value="btst">BTST</option>
+          </select>
+
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => onStatusChange(e.target.value)}
+            className="min-h-[44px] rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 text-[0.8125rem] text-[var(--text)]"
+          >
+            <option value="">All Statuses</option>
+            <option value="PENDING">Pending</option>
+            <option value="ACTIVE">Active</option>
+            <option value="TP1_HIT">TP1 Hit</option>
+            <option value="TP2_HIT">TP2 Hit</option>
+            <option value="SL_HIT">SL Hit</option>
+            <option value="EXPIRED">Expired</option>
+          </select>
+
           <button
             type="button"
-            onClick={onLoadMore}
-            className="min-h-[44px] rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[0.75rem] font-medium text-[var(--text)] cursor-pointer"
+            onClick={onClear}
+            className="min-h-[44px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[0.8125rem] font-medium text-[var(--text)] hover:bg-[var(--surface-2)] cursor-pointer"
           >
-            Load Older Signals
+            Clear
           </button>
-        )}
+
+          <button
+            type="button"
+            disabled={!signals.length}
+            onClick={exportRows}
+            className="min-h-[44px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[0.8125rem] font-medium text-[var(--text)] hover:bg-[var(--surface-2)] disabled:opacity-40 cursor-pointer"
+          >
+            Export CSV
+          </button>
+        </div>
       </div>
 
-      <FilterBar
-        shown={rows.length}
-        total={signals.length}
-        onClear={clearFilters}
-        onExport={() => downloadCSV('smc-signals.csv', rows.map(({ _i, ...r }) => r))}
-      >
-        <Select
-          label="Status"
-          value={statusFilter}
-          onChange={setStatusFilter}
-          options={[{ value: 'all', label: 'All' }, ...statuses.map((s) => ({ value: s, label: s }))]}
-        />
-        <Select
-          label="Setup"
-          value={setupFilter}
-          onChange={setSetupFilter}
-          options={[{ value: 'all', label: 'All' }, ...setups.map((s) => ({ value: s, label: s }))]}
-        />
-        <Select
-          label="Session"
-          value={sessionFilter}
-          onChange={setSessionFilter}
-          options={[{ value: 'all', label: 'All' }, ...sessions.map((s) => ({ value: s, label: s }))]}
-        />
-        <Select
-          label="Sort"
-          value={sortBy}
-          onChange={setSortBy}
-          options={[
-            { value: 'latest', label: 'Latest first' },
-            { value: 'oldest', label: 'Oldest first' },
-            { value: 'best_r', label: 'Best R' },
-            { value: 'worst_r', label: 'Worst R' },
-          ]}
-        />
-      </FilterBar>
-
-      {rows.length === 0 ? (
+      {!signals.length ? (
         <EmptyState
-          title={signals.length === 0 ? 'No signals recorded yet' : 'No signals match your filters'}
-          description={
-            signals.length === 0
-              ? 'Signals emitted by the live scanner appear here and persist to signals.json and MongoDB.'
-              : 'Reset filters to inspect the full signal log.'
-          }
+          title="No signals logged matching filter"
+          description="Signals appear automatically when closed 5m/15m candles satisfy strategy confluence (score >= 60, R:R >= 1.5)."
         />
       ) : (
         <>
-          {/* Mobile stacked cards */}
-          <div className="md:hidden space-y-2.5">
-            {rows.slice(0, 100).map((s) => {
-              const dir = directionMeta(s.direction)
-              const hasR = s.realized_r !== null && s.realized_r !== undefined
-              const rNum = Number(s.realized_r || 0)
-              return (
-                <button
-                  key={s.id || s._i}
-                  type="button"
-                  onClick={() => setSelectedSignal(s)}
-                  className="w-full text-left rounded-[12px] border border-[var(--border)] bg-[var(--surface-2)]/60 p-3.5 space-y-2 cursor-pointer hover:border-[var(--primary)]/50 transition-colors"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className={`font-mono text-[0.75rem] font-semibold ${dir.textClass}`}>{dir.label}</span>
-                      <StatusPill status={s.status} />
-                    </div>
-                    <span className={`font-mono text-[0.875rem] font-semibold tabular-nums ${
-                      !hasR ? 'text-[var(--text-muted)]' : rNum >= 0 ? 'text-[var(--long-text)]' : 'text-[var(--short-text)]'
-                    }`}>
-                      {hasR ? `${rNum >= 0 ? '✓ ' : '✕ '}${fmtR(rNum)}` : '—'}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] text-[var(--text-muted)] font-mono tabular-nums">
-                    <span>{s.setup_type || 'SMC'} · {s.session || 'UTC'}</span>
-                    <span>{fmtTimeUTC(s.created_iso || s.created_ts)}</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 font-mono text-[0.75rem] tabular-nums pt-1 border-t border-[var(--border)]">
-                    <div><span className="text-[var(--text-muted)]">En </span>{money(s.entry_price, 0)}</div>
-                    <div className="text-[var(--short-text)]">SL {money(s.stop_loss, 0)}</div>
-                    <div className="text-[var(--long-text)]">TP1 {money(s.tp1, 0)}</div>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-
-          {/* Desktop virtualized table */}
-          <div
-            className="hidden md:block overflow-x-auto overflow-y-auto rounded-[12px] border border-[var(--border)]"
-            style={{ maxHeight: VIEWPORT_H }}
-            onScroll={(e) => useVirtual && setScrollTop(e.currentTarget.scrollTop)}
-          >
-            <table className="w-full text-left font-mono text-[0.8125rem] tabular-nums border-collapse">
-              <thead className="bg-[var(--surface-2)] border-b border-[var(--border)] text-[0.75rem] text-[var(--text-muted)] sticky top-0 z-10">
-                <tr>
-                  <th className="p-3 font-medium">Status</th>
-                  <th className="p-3 font-medium">Time (UTC)</th>
-                  <th className="p-3 font-medium">Dir</th>
-                  <th className="p-3 font-medium">Setup · Session</th>
-                  <th className="p-3 font-medium">Entry</th>
-                  <th className="p-3 font-medium">SL</th>
-                  <th className="p-3 font-medium">TP1 / TP2</th>
-                  <th className="p-3 font-medium text-right">Net R</th>
+          {/* Desktop Table (md+) */}
+          <div className="hidden md:block overflow-x-auto rounded-[10px] border border-[var(--border)]">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-2)] text-[0.75rem] uppercase tracking-wider text-[var(--text-muted)]">
+                  <th className="p-3">Time (IST)</th>
+                  <th className="p-3">Strategy</th>
+                  <th className="p-3">Dir</th>
+                  <th className="p-3">TF</th>
+                  <th className="p-3 text-right">Entry</th>
+                  <th className="p-3 text-right">SL</th>
+                  <th className="p-3 text-right">TP1</th>
+                  <th className="p-3 text-right">TP2</th>
+                  <th className="p-3 text-right">R:R</th>
+                  <th className="p-3 text-right">Score</th>
+                  <th className="p-3 text-right">Lots</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-right">Result (R / ₹)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {padTop > 0 && (
-                  <tr aria-hidden="true">
-                    <td colSpan={8} style={{ height: padTop }} />
-                  </tr>
-                )}
-                {visibleRows.map((s) => {
-                  const dir = directionMeta(s.direction)
-                  const hasR = s.realized_r !== null && s.realized_r !== undefined
-                  const rNum = Number(s.realized_r || 0)
+              <tbody className="divide-y divide-[var(--border)] font-mono text-[0.8125rem] tabular-nums">
+                {signals.map((s) => {
+                  const dir = directionMeta(s.direction);
                   return (
                     <tr
-                      key={s.id || s._i}
-                      onClick={() => setSelectedSignal(s)}
-                      className="hover:bg-[var(--surface-2)]/70 cursor-pointer transition-colors"
-                      style={useVirtual ? { height: ROW_HEIGHT } : undefined}
+                      key={s.signal_id}
+                      onClick={() => setSelected(s)}
+                      className="hover:bg-[var(--surface-2)]/60 cursor-pointer transition-colors"
                     >
-                      <td className="p-3"><StatusPill status={s.status} /></td>
-                      <td className="p-3 text-[var(--text-muted)] whitespace-nowrap">{fmtTimeUTC(s.created_iso || s.created_ts)}</td>
-                      <td className={`p-3 font-semibold whitespace-nowrap ${dir.textClass}`}>{dir.label}</td>
-                      <td className="p-3 whitespace-nowrap">{s.setup_type || '—'} · {s.session || '—'}</td>
-                      <td className="p-3">{money(s.entry_price)}</td>
-                      <td className="p-3 text-[var(--short-text)]">{money(s.stop_loss)}</td>
-                      <td className="p-3 text-[var(--long-text)] whitespace-nowrap">{money(s.tp1)} / {money(s.tp2)}</td>
-                      <td className={`p-3 text-right font-semibold whitespace-nowrap ${
-                        !hasR ? 'text-[var(--text-muted)]' : rNum >= 0 ? 'text-[var(--long-text)]' : 'text-[var(--short-text)]'
-                      }`}>
-                        {hasR ? `${rNum >= 0 ? '✓ ' : '✕ '}${fmtR(rNum)}` : '—'}
+                      <td className="p-3 whitespace-nowrap text-[var(--text-muted)]">{fmtTimeIST(s.created_at)}</td>
+                      <td className="p-3 font-sans font-medium text-[var(--text)] whitespace-nowrap">{s.strategy}</td>
+                      <td className="p-3 whitespace-nowrap"><Badge tone={dir.tone}>{dir.label}</Badge></td>
+                      <td className="p-3 whitespace-nowrap text-[var(--text-muted)]">{s.timeframe}</td>
+                      <td className="p-3 text-right">{fmtPoints(s.entry)}</td>
+                      <td className="p-3 text-right text-[var(--short-text)]">{fmtPoints(s.effective_sl ?? s.sl)}</td>
+                      <td className="p-3 text-right text-[var(--long-text)]">{fmtPoints(s.tp1)}</td>
+                      <td className="p-3 text-right text-[var(--long-text)]">{fmtPoints(s.tp2)}</td>
+                      <td className="p-3 text-right">1:{Number(s.rr_tp2).toFixed(2)}</td>
+                      <td className="p-3 text-right">{s.score}</td>
+                      <td className="p-3 text-right">{s.lots}</td>
+                      <td className="p-3 whitespace-nowrap"><StatusPill status={s.status} /></td>
+                      <td className="p-3 text-right whitespace-nowrap">
+                        {s.realized_r != null
+                          ? `${fmtR(s.realized_r)} (${fmtINR(s.pnl_inr || 0, 0)})`
+                          : "—"}
                       </td>
                     </tr>
-                  )
+                  );
                 })}
-                {padBottom > 0 && (
-                  <tr aria-hidden="true">
-                    <td colSpan={8} style={{ height: padBottom }} />
-                  </tr>
-                )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Card List (< md) */}
+          <div className="md:hidden space-y-3">
+            {signals.map((s) => {
+              const dir = directionMeta(s.direction);
+              return (
+                <button
+                  key={s.signal_id}
+                  type="button"
+                  onClick={() => setSelected(s)}
+                  className="w-full text-left rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)]/40 p-3.5 space-y-3 cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-[0.875rem] font-semibold text-[var(--text)]">{s.strategy}</div>
+                      <div className="font-mono text-[0.75rem] text-[var(--text-muted)]">
+                        {fmtTimeIST(s.created_at)} · {s.timeframe}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Badge tone={dir.tone}>{dir.label}</Badge>
+                      <StatusPill status={s.status} />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 font-mono text-[0.75rem] tabular-nums">
+                    <div className="rounded-[6px] bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5">
+                      <span className="text-[var(--text-muted)]">Entry </span>
+                      <b className="text-[var(--primary)]">{fmtPoints(s.entry)}</b>
+                    </div>
+                    <div className="rounded-[6px] bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5">
+                      <span className="text-[var(--text-muted)]">SL </span>
+                      <b className="text-[var(--short-text)]">{fmtPoints(s.effective_sl ?? s.sl)}</b>
+                    </div>
+                    <div className="rounded-[6px] bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5">
+                      <span className="text-[var(--text-muted)]">TP1 </span>
+                      <b className="text-[var(--long-text)]">{fmtPoints(s.tp1)}</b>
+                    </div>
+                    <div className="rounded-[6px] bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5">
+                      <span className="text-[var(--text-muted)]">TP2 </span>
+                      <b className="text-[var(--long-text)]">{fmtPoints(s.tp2)}</b>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] font-mono text-[var(--text-muted)] pt-1 border-t border-[var(--border)]">
+                    <span>R:R 1:{Number(s.rr_tp2).toFixed(2)} · Score {s.score} · {s.lots} lots</span>
+                    <span className="font-semibold text-[var(--text)]">
+                      {s.realized_r != null ? `${fmtR(s.realized_r)} (${fmtINR(s.pnl_inr || 0, 0)})` : "Open"}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </>
       )}
 
-      <SignalDetailDrawer signal={selectedSignal} onClose={() => setSelectedSignal(null)} />
+      <SignalDetailDrawer signal={selected} onClose={() => setSelected(null)} />
     </Card>
-  )
+  );
 }

@@ -48,6 +48,14 @@ h1, h2, h3, h4 {
   background: var(--border);
   border-radius: 9999px;
 }
+
+@media print {
+  header,
+  nav[aria-label="Mobile navigation"] {
+    position: static !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

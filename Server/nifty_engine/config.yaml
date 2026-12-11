@@ -1,0 +1,160 @@
+mode: paper
+execution_enabled: false
+log_level: INFO
+
+broker:
+  name: groww
+  index_symbol: "NIFTY 50"
+  index_exchange: NSE
+  futures_symbol: "NIFTY_FUT_CURRENT"
+  futures_exchange: NFO
+  max_retries: 3
+  backoff_base_seconds: 1.0
+  ws_reconnect_max_delay: 30.0
+  request_timeout_seconds: 10.0
+
+market:
+  timezone: "Asia/Kolkata"
+  session_start: "09:15"
+  session_end: "15:30"
+  candle_cache_path: "data_store/candles.sqlite"
+  warmup_days: 20
+  public_fallback: true
+  # Update yearly with NSE holidays (YYYY-MM-DD)
+  holidays:
+    - "2026-01-26"
+    - "2026-03-03"
+    - "2026-03-26"
+    - "2026-03-31"
+    - "2026-04-03"
+    - "2026-04-14"
+    - "2026-05-01"
+    - "2026-05-28"
+    - "2026-06-26"
+    - "2026-09-14"
+    - "2026-10-02"
+    - "2026-10-20"
+    - "2026-11-10"
+    - "2026-11-24"
+    - "2026-12-25"
+  blackout_windows:
+    # Example RBI / Budget / Expiry event blackout window:
+    # - date: "2026-02-01"
+    #   start: "10:55"
+    #   end: "12:15"
+    #   reason: "Union Budget Speech"
+    []
+
+strategies:
+  harmonic:
+    enabled: true
+    timeframe: "15m"
+    pivot_length: 5
+    ratio_tolerance: 0.05
+    abcd_cd_ab_tolerance: 0.10
+    rsi_period: 14
+    rsi_bullish_max: 40.0
+    rsi_bearish_min: 60.0
+    sweep_lookback: 30
+    atr_period: 14
+    sl_atr_multiplier: 0.5
+    allow_counter_trend: false
+
+  orb:
+    enabled: true
+    timeframe: "5m"
+    range_start: "09:15"
+    range_end: "09:30"
+    sl_mode: "opposite"
+    rr_target: 2.0
+    max_range_pct: 0.005
+    max_gap_pct: 0.007
+    max_trades_per_day: 1
+
+  vwap_ema:
+    enabled: true
+    timeframe: "5m"
+    ema_fast: 9
+    ema_slow: 21
+    rr_target: 2.0
+    tp_mode: "rr"
+    pullback_tolerance_pct: 0.001
+    chop_lookback: 20
+    chop_max_crosses: 3
+
+  supertrend_rsi:
+    enabled: true
+    timeframe: "15m"
+    atr_period: 10
+    multiplier: 3.0
+    rsi_period: 14
+    rsi_bullish_min: 50.0
+    rsi_bearish_max: 50.0
+    rr_tp1: 1.5
+    rr_tp2: 2.0
+
+  pdh_pdl:
+    enabled: true
+    timeframe: "15m"
+    retest_tolerance_pct: 0.0015
+    max_retest_bars: 8
+    sl_buffer_pct: 0.0005
+    rr_target: 2.0
+
+  btst:
+    enabled: true
+    eval_start: "15:15"
+    eval_end: "15:25"
+    bullish_close_pos_min: 0.8
+    bearish_close_pos_max: 0.2
+    daily_ema_period: 20
+    rr_tp1: 1.5
+    rr_tp2: 2.0
+
+scoring:
+  bias_ema_period: 50
+  bias_pivot_length: 3
+  base_points: 40
+  trend_points: 20
+  second_strategy_points: 20
+  second_strategy_bar_window: 5
+  key_level_points: 20
+  key_level_tolerance_pct: 0.002
+  min_score: 60
+  high_conviction_score: 80
+  min_rr_tp2: 1.5
+
+risk:
+  capital: 500000.0
+  high_score_risk_pct: 0.01
+  normal_score_risk_pct: 0.005
+  default_lot_size: 75
+  max_signals_per_day: 2
+  max_stop_outs_per_day: 2
+  max_daily_loss_pct: 0.02
+
+backtest:
+  brokerage_per_order: 20.0
+  stt_sell_pct: 0.0002
+  exchange_txn_pct: 0.00002
+  gst_pct: 0.18
+  slippage_points: 2.0
+  initial_capital: 500000.0
+
+telegram:
+  enabled: true
+  rate_limit_seconds: 1.0
+  timeout_seconds: 10.0
+
+storage:
+  sqlite_path: "data_store/signals.sqlite"
+  mongodb_db_name: "complete_trade_auto"
+  nifty_signals_collection: "nifty50_signals"
+  nifty_trades_collection: "nifty50_trades"
+  nifty_equity_collection: "nifty50_equity_logs"
+  nifty_subscribers_collection: "nifty50_telegram_subscribers"
+
+api:
+  enabled: true
+  host: "0.0.0.0"
+  port: 8080

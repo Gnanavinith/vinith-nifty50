@@ -1,56 +1,44 @@
 services:
   - type: web
-    name: vinith-ethereum
-    env: python
-    region: oregon
-    plan: free
+    name: nifty50-signal-engine
+    runtime: python
     rootDir: Server
+    plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: python -m nifty_engine.main --mode paper
+    healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
       - key: EXECUTION_ENABLED
         value: "false"
-      - key: SHOW_DELTA_BALANCE
-        value: "false"
-      - key: MANUAL_AMOUNT
-        value: "1000"
-      - key: MANUAL_AMOUNT_CURRENCY
-        value: INR
-      - key: DELTA_ENV
-        value: production
-      - key: LIVE_TRADING
-        value: "false"
-      - key: PAPER_MODE
-        value: "true"
-      - key: TRADING_SYMBOL
-        value: ETHUSD
-      - key: TICK_SIZE
-        value: "0.05"
-      - key: CONTRACT_VALUE
-        value: "0.01"
+      - key: ENGINE_MODE
+        value: "paper"
+      - key: LOG_LEVEL
+        value: "INFO"
+      - key: BROKER_NAME
+        value: "groww"
       - key: MONGODB_DB_NAME
-        value: complete_trade_auto
-      - key: MONGODB_SIGNALS_COLLECTION
-        value: eth_signals
-      - key: MONGODB_TRADES_COLLECTION
-        value: eth_trades
-      - key: MONGODB_EQUITY_COLLECTION
-        value: eth_equity_logs
-      - key: MONGODB_SUBSCRIBERS_COLLECTION
-        value: eth_telegram_subscribers
-      - key: SIGNAL_TIMEFRAME
-        value: 15m
-      - key: GEMINI_MODEL
-        value: gemini-3.1-flash-lite
-      - key: MONGODB_URI
+        value: "nifty50"
+      - key: MONGODB_NIFTY_SIGNALS_COLLECTION
+        value: "nifty50_signals"
+      - key: MONGODB_NIFTY_TRADES_COLLECTION
+        value: "nifty50_trades"
+      - key: MONGODB_NIFTY_EQUITY_COLLECTION
+        value: "nifty50_equity_logs"
+      - key: MONGODB_NIFTY_SUBSCRIBERS_COLLECTION
+        value: "nifty50_telegram_subscribers"
+      - key: CORS_ORIGIN_REGEX
+        value: "^https://.*\\.vercel\\.app$"
+      - key: BROKER_API_KEY
         sync: false
-      - key: DELTA_API_KEY
+      - key: BROKER_API_SECRET
         sync: false
-      - key: DELTA_API_SECRET
+      - key: BROKER_ACCESS_TOKEN
         sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
-      - key: GEMINI_API_KEY
+      - key: MONGODB_URI
         sync: false
