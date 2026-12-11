@@ -261,6 +261,9 @@ def test_fastapi_health_get_head_and_status(tmp_path, monkeypatch):
     r_head = client.head("/health")
     assert r_head.status_code == 200
 
+    r_root_head = client.head("/")
+    assert r_root_head.status_code == 200
+
     r_status = client.get("/status")
     assert r_status.status_code == 200
     assert r_status.json()["phase"] == 1

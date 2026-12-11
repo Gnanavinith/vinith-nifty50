@@ -235,7 +235,7 @@ def create_app(
         live_state["last_sync_mono"] = now_mono
         return idx_5m, fut_5m
 
-    @app.get("/", include_in_schema=False)
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
     async def root_ui() -> Response:
         client_index = CLIENT_DIST / "index.html"
         if client_index.exists():
