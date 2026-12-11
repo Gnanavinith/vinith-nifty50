@@ -637,7 +637,7 @@ def test_mongo_nifty50_collections_and_uri_sanitization(tmp_path, monkeypatch):
     assert cols["nifty50_telegram_subscribers"].docs[-1]["chat_id"] == "1087412874"
 
 
-def test_render_port_and_vercel_cors_headers(tmp_path, monkeypatch):
+def test_render_port_and_frontend_cors_headers(tmp_path, monkeypatch):
     monkeypatch.setenv("PORT", "10000")
     cfg = load_config()
     assert cfg.api.port == 10000
@@ -648,9 +648,13 @@ def test_render_port_and_vercel_cors_headers(tmp_path, monkeypatch):
     app = create_app(db=db, config=cfg)
     client = TestClient(app)
 
-    resp = client.get("/health", headers={"Origin": "https://nifty50-frontend.vercel.app"})
-    assert resp.status_code == 200
-    assert resp.headers.get("access-control-allow-origin") == "https://nifty50-frontend.vercel.app"
+    for origin in (
+        "https://vinith-nifty50.netlify.app",
+        "https://deploy-preview-1--vinith-nifty50.netlify.app",
+    ):
+        resp = client.get("/health", headers={"Origin": origin})
+        assert resp.status_code == 200
+        assert resp.headers.get("access-control-allow-origin") == origin
 
 
 def test_telegram_open_subscriptions_and_broadcast(tmp_path):

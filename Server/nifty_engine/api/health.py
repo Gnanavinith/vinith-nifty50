@@ -126,7 +126,9 @@ def create_app(
         "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174",
     )
     cors_origins = [o.strip() for o in cors_origins_raw.split(",") if o.strip()]
-    cors_origin_regex = os.getenv("CORS_ORIGIN_REGEX", r"^https://.*\.vercel\.app$").strip() or None
+    cors_origin_regex = os.getenv(
+        "CORS_ORIGIN_REGEX", r"^https://.*\.(netlify\.app|vercel\.app)$"
+    ).strip() or None
     allow_all = cors_origins == ["*"]
     app.add_middleware(
         CORSMiddleware,

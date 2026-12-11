@@ -29,7 +29,7 @@ services:
       - key: MONGODB_NIFTY_SUBSCRIBERS_COLLECTION
         value: "nifty50_telegram_subscribers"
       - key: CORS_ORIGIN_REGEX
-        value: "^https://.*\\.vercel\\.app$"
+        value: "^https://.*\\.(netlify\\.app|vercel\\.app)$"
       - key: BROKER_API_KEY
         sync: false
       - key: BROKER_API_SECRET
