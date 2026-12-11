@@ -10,7 +10,8 @@ Client/.env
 !Server/nifty_engine/.env.example
 
 # Runtime data & SQLite caches
-data/
+/data/
+/Server/data/
 data_store/
 Server/data_store/
 Server/nifty_engine/data_store/
